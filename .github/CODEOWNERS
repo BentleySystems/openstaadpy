@@ -16,7 +16,6 @@
 # Git and build configuration
 .gitignore                      @DhimanBanerjee
 pyproject.toml                  @DhimanBanerjee
-setup.py                        @DhimanBanerjee
 MANIFEST.in                     @DhimanBanerjee
 
 # Main package source code

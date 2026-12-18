@@ -158,6 +158,10 @@ class OSGeometry:
             "SelectMultiplePhysicalMembers",
             "SelectPhysicalMember",
             "SetPhysicalMemberUniqueID",
+            "GetPMemberIncidence",
+            "GetAllPMemberIncidences",
+            "GetNodeCountForPMember",
+            "GetAllNodeNosForPMember",
             "SetPID",
             "GetPID",
             "GetFlagForHiddenEntities",
@@ -3959,6 +3963,135 @@ class OSGeometry:
         >>> staad_obj.Geometry.SetPhysicalMemberUniqueID(1, "physical-member-uuid")
         """
         self._geometry.SetPhysicalMemberUniqueID(physicalMemberId, uniqueId)
+
+    def GetPMemberIncidence(self, physicalMemberId: int):
+        """
+        Get the start and end node numbers of a physical Member.
+
+        Parameters
+        ----------
+        physicalMemberId : int
+            ID of the physical member.
+        Returns
+        -------
+        tuple of int
+            (start_node, end_node)
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> start, end = staad_obj.Geometry.GetPMemberIncidence(1)
+        >>> print(f"Start Node: {start}, End Node: {end}")
+        """
+        safe_n1 = make_safe_array_long(1)
+        x = make_variant_vt_ref(safe_n1, automation.VT_I4)
+
+        safe_n2 = make_safe_array_long(1)
+        y = make_variant_vt_ref(safe_n2, automation.VT_I4)
+        result = self._geometry.GetPMemberIncidence(physicalMemberId, x, y)
+        if result < 0:
+            raise_os_error_if_error_code(result)
+
+        return (x[0], y[0])
+
+    def GetAllPMemberIncidences(self):
+        """
+        Get the start and end node numbers of all physical Members in current model.
+
+        Returns
+        -------
+        tuple of list
+            physical Member Id list, start node list, end node list.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> pmember_ids, start_nodes, end_nodes = staad_obj.Geometry.GetAllPMemberIncidences()
+        >>> for pmember_id, start, end in zip(pmember_ids, start_nodes, end_nodes):
+        >>>     print(f"Physical Member ID: {pmember_id}, Start Node: {start}, End Node: {end}")
+        """
+        PMember_count = self._geometry.GetPhysicalMemberCount()
+        if PMember_count <= 0:
+            return []
+        safe_list1 = make_safe_array_long(PMember_count)
+        listPMemberId = make_variant_vt_ref(
+            safe_list1, automation.VT_ARRAY | automation.VT_I4
+        )
+        safe_list2 = make_safe_array_long(PMember_count)
+        listStartNode = make_variant_vt_ref(
+            safe_list2, automation.VT_ARRAY | automation.VT_I4
+        )
+        safe_list3 = make_safe_array_long(PMember_count)
+        listEndNode = make_variant_vt_ref(
+            safe_list3, automation.VT_ARRAY | automation.VT_I4
+        )
+        result = self._geometry.GetAllPMemberIncidences(
+            listPMemberId, listStartNode, listEndNode
+        )
+        if result < 0:
+            raise_os_error_if_error_code(result)
+        return (list(listPMemberId[0]), list(listStartNode[0]), list(listEndNode[0]))
+
+    def GetNodeCountForPMember(self, physicalMemberId: int):
+        """
+        Get the Count of nodes for the specified physical member.
+
+        Parameters
+        ----------
+        physicalMemberId : int
+            ID of the physical member.
+        Returns
+        -------
+        int
+            Count of nodes for the specified physical member.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> count = staad_obj.Geometry.GetNodeCountForPMember(1)
+        >>> print(count)
+        """
+        retval = self._geometry.GetNodeCountForPMember(physicalMemberId)
+        if retval < 0:
+            raise_os_error_if_error_code(retval)
+        return int(retval)
+
+    def GetAllNodeNosForPMember(self, physicalMemberId):
+        """
+        Get Node numbers of all nodes for the specified physical member.
+
+        Parameters
+        ----------
+        physicalMemberId : int
+            ID of the physical member.
+
+        Returns
+        -------
+        list of int
+            Node numbers list for the specified physical member.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> node_numbers = staad_obj.Geometry.GetAllNodeNosForPMember(1)
+        >>> for node in node_numbers:
+        >>>     print(f"Node Number: {node}")
+        """
+        node_count = self._geometry.GetNodeCountForPMember(physicalMemberId)
+        if node_count <= 0:
+            raise_os_error_if_error_code(node_count)
+        safe_Nodelist = make_safe_array_long(node_count)
+        listNode = make_variant_vt_ref(
+            safe_Nodelist, automation.VT_ARRAY | automation.VT_I4
+        )
+        result = self._geometry.GetAllNodeNosForPMember(physicalMemberId, listNode)
+        if result < 0:
+            raise_os_error_if_error_code(result)
+        return list(listNode[0])
 
     def SetPID(self, EntityNo: int, EntityType: int, PropertyID: int):
         """

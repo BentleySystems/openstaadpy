@@ -28,6 +28,8 @@ class OSDesign:
             "AssignDesignCommand",
             "AssignDesignGroup",
             "GetDesignBriefCode",
+            "GetDesignBriefCount",
+            "GetDesignBriefReferenceByIndex",
         ]
 
         for function_name in self._functions:
@@ -395,3 +397,51 @@ class OSDesign:
             "_raw": design_params,
             "parameters": parameters,
         }
+
+    def GetDesignBriefCount(self):
+        """
+        Get the total count of design briefs present in the current model.
+
+        Returns
+        -------
+        int
+            Total number of design briefs.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> ref_id = staad_obj.Design.CreateDesignBrief(1001)
+        >>> count = staad_obj.Design.GetDesignBriefCount()
+        """
+        retVal = self._design.GetDesignBriefCount()
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        return retVal
+
+    def GetDesignBriefReferenceByIndex(self, design_brief_index: int):
+        """
+        Get the design brief reference number present in the current model by using the position index value.
+
+        Parameters
+        ----------
+        design_brief_index : int
+            Index value of the design brief. Note, the index is zero based.
+
+        Returns
+        -------
+        int
+            Design brief reference number present in the current model.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> ref_id = staad_obj.Design.CreateDesignBrief(1001)
+        >>> count = staad_obj.Design.GetDesignBriefCount()
+        >>> brief_ref = staad_obj.Design.GetDesignBriefReferenceByIndex(count - 1)
+        """
+        retVal = self._design.GetDesignBriefReferenceByIndex(design_brief_index)
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        return retVal

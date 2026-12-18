@@ -185,6 +185,8 @@ class OSProperty:
             "SetTypeToIsotropicMaterial",
             "GetTypeForIsotropicMaterial",
             "CreatePropertyFromUPTTable",
+            "CreateTubePropertyFromUPTTableComposite",
+            "CreatePipePropertyFromUPTTableComposite",
             "CreatePlateThicknessProperty",
             "GetUptGeneralProfilePointsCount",
             "GetUptGeneralProfileBoundaryPoints",
@@ -229,6 +231,10 @@ class OSProperty:
             "GetStandardSectionName",
             "GetMemberCountByAttributeIndex",
             "GetMemberListByAttributeIndex",
+            "CreateTubePropertyFromTableComposite",
+            "CreatePipePropertyFromTableComposite",
+            "CreateTubePropertyFromStandardTableComposite",
+            "CreatePipePropertyFromStandardTableComposite",
         ]
 
         for function_name in self._functions:
@@ -2379,6 +2385,22 @@ class OSProperty:
                 +----------------------------+------------------------+
                 | UPT ISECTION               | 698                    |
                 +----------------------------+------------------------+
+                | UPT PIPE CM                | 704                    |
+                +----------------------------+------------------------+
+                | UPT TUBE CM                | 705                    |
+                +----------------------------+------------------------+
+                | PIPE CM                    | 720                    |
+                +----------------------------+------------------------+
+                | TUBE CM                    | 723                    |
+                +----------------------------+------------------------+
+                | PIPE DEFINE CM             | 721                    |
+                +----------------------------+------------------------+
+                | TUBE DEFINE CM             | 724                    |
+                +----------------------------+------------------------+
+                | HSS RECTANGLE CM           | 722                    |
+                +----------------------------+------------------------+
+                | HSS ROUND CM               | 719                    |
+                +----------------------------+------------------------+
 
 
         Examples
@@ -4447,6 +4469,22 @@ class OSProperty:
                 +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
                 | UPT ISECTION               | 698           | Dww Tww Dww1 Bff Tff Bff1 Tff1 Ayf Azf Xif                                                              |
                 +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | UPT PIPE CM                | 704           | Ax OD ID Ay Az Iz Iy Ix                                                                                 |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | UPT TUBE CM                | 705           | Ax D Wf Tf Iz Iy Ix Ay Az                                                                               |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | PIPE CM                    | 720           | Ax OD Tw Iz Iy Ix                                                                                       |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | TUBE CM                    | 723           | Ax D B T Iz Iy Ix                                                                                       |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | PIPE DEFINE CM             | 721           | Ax OD Tw Iz Iy Ix                                                                                       |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | TUBE DEFINE CM             | 724           | Ax D B T Iz Iy Ix                                                                                       |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | HSS RECTANGLE CM           | 722           | Ax D B T Iz Iy Ix                                                                                       |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
+                | HSS ROUND CM               | 719           | Ax OD Tw Iz Iy Ix                                                                                       |
+                +----------------------------+---------------+---------------------------------------------------------------------------------------------------------+
 
         Examples
         --------
@@ -4606,6 +4644,22 @@ class OSProperty:
                 | UPT TUBE                  | 696      | Ax D Wf Tf Iz Iy Ix Ay Az                                                                                                  |
                 +---------------------------+----------+----------------------------------------------------------------------------------------------------------------------------+
                 | UPT ISECTION              | 698      | Dww Tww Dww1 Bff Tff Bff1 Tff1 Ayf Azf Xif                                                                                 |
+                +---------------------------+----------+----------------------------------------------------------------------------------------------------------------------------+
+                | UPT PIPE CM               | 704      | Ax OD ID Ay Az Iz Iy Ix                                                                                                    |
+                +---------------------------+----------+----------------------------------------------------------------------------------------------------------------------------+
+                | UPT TUBE CM               | 705      | Ax D Wf Tf Iz Iy Ix Ay Az                                                                                                  |
+                +---------------------------+----------+----------------------------------------------------------------------------------------------------------------------------+
+                | PIPE CM                   | 720      | Ax OD Tw Iz Iy Ix                                                                                                          |
+                +----------------------------+---------------+----------------------------------------------------------------------------------------------------------------------+
+                | TUBE CM                   | 723      | Ax D B T Iz Iy Ix                                                                                                          |
+                +----------------------------+---------------+----------------------------------------------------------------------------------------------------------------------+
+                | PIPE DEFINE CM            | 721      | Ax OD Tw Iz Iy Ix                                                                                                          |
+                +----------------------------+---------------+----------------------------------------------------------------------------------------------------------------------+
+                | TUBE DEFINE CM            | 724      | Ax D B T Iz Iy Ix                                                                                                          |
+                +----------------------------+---------------+----------------------------------------------------------------------------------------------------------------------+
+                | HSS RECTANGLE CM          | 722      | Ax D B T Iz Iy Ix                                                                                                          |
+                +----------------------------+---------------+----------------------------------------------------------------------------------------------------------------------+
+                | HSS ROUND CM              | 719      | Ax OD Tw Iz Iy Ix                                                                                                          |
                 +---------------------------+----------+----------------------------------------------------------------------------------------------------------------------------+
 
 
@@ -7306,6 +7360,130 @@ class OSProperty:
             )
         return retVal
 
+    def CreateTubePropertyFromUPTTableComposite(
+        self,
+        table_id: int,
+        section_name: str,
+        core_material_name: str,
+        spec_method: int,
+        include_modular_ratio: bool | int,
+        modular_ratio: float,
+    ):
+        """
+        Creates a CFST (Concrete Filled Steel Tube) composite property from a User Provided Table (UPT) Tube section.
+
+        Parameters
+        ----------
+        table_id : int
+            The existing UPT table number ID.
+        section_name : str
+            UPT Tube section string name.
+        core_material_name : str
+            Name of the concrete core material already defined in the model.
+        spec_method : int
+            Specification method:
+                +-------+-------------------------------------------+
+                | Value | Description                               |
+                +=======+===========================================+
+                |   1   | CS (Compressive strength)                 |
+                +-------+-------------------------------------------+
+                |   2   | EQ (Elastic modulus of concrete)          |
+                +-------+-------------------------------------------+
+        include_modular_ratio : bool | int
+            Include modular ratio flag (0/1, or False/True). Used only when ``spec_method`` is 2.
+        modular_ratio : float
+            Modular ratio value. Used only when ``spec_method`` is 2 and ``include_modular_ratio`` is True.
+
+        Returns
+        -------
+        int
+            Section property number ID if successful.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> prop_id = staad_obj.Property.CreateTubePropertyFromUPTTableComposite(2, "UPT_TUBE_CM_1", "CONCRETE", 2, 1, 9.2)
+        """
+        retVal = self._property.CreateTubePropertyFromUPTTableComposite(
+            table_id,
+            section_name,
+            core_material_name,
+            spec_method,
+            include_modular_ratio,
+            modular_ratio,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        elif retVal == 0:
+            raise OsErrorBase(
+                "Unable to create tube property from User Provided Table (UPT) composite.",
+                -1,
+            )
+        return retVal
+
+    def CreatePipePropertyFromUPTTableComposite(
+        self,
+        table_id: int,
+        section_name: str,
+        core_material_name: str,
+        spec_method: int,
+        include_modular_ratio: bool | int,
+        modular_ratio: float,
+    ):
+        """
+        Creates a CFST (Concrete Filled Steel Pipe) composite property from a User Provided Table (UPT) Pipe section.
+
+        Parameters
+        ----------
+        table_id : int
+            The existing UPT table number ID.
+        section_name : str
+            UPT Pipe section string name.
+        core_material_name : str
+            Name of the concrete core material already defined in the model.
+        spec_method : int
+            Specification method:
+                +-------+-------------------------------------------+
+                | Value | Description                               |
+                +=======+===========================================+
+                |   1   | CS (Compressive strength)                 |
+                +-------+-------------------------------------------+
+                |   2   | EQ (Elastic modulus of concrete)          |
+                +-------+-------------------------------------------+
+        include_modular_ratio : bool | int
+            Include modular ratio flag (0/1, or False/True). Used only when ``spec_method`` is 2.
+        modular_ratio : float
+            Modular ratio value. Used only when ``spec_method`` is 2 and ``include_modular_ratio`` is True.
+
+        Returns
+        -------
+        int
+            Section property number ID if successful.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> prop_id = staad_obj.Property.CreatePipePropertyFromUPTTableComposite(2, "UPT_PIPE_CM_1", "CONCRETE", 2, 1, 9.2)
+        """
+        retVal = self._property.CreatePipePropertyFromUPTTableComposite(
+            table_id,
+            section_name,
+            core_material_name,
+            spec_method,
+            include_modular_ratio,
+            modular_ratio,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        elif retVal == 0:
+            raise OsErrorBase(
+                "Unable to create pipe property from User Provided Table (UPT) composite.",
+                -1,
+            )
+        return retVal
+
     def CreateParametricSurfaceThicknessProperty(self, node_thickness_list: list):
         """
         Creates plate uniform or nonuniform thickness property.
@@ -8176,12 +8354,20 @@ class OSProperty:
 
     def GetCountofSectionPropertyValuesEx(self):
         """
-        Gets the total count of Section Property values.
+        Returns the required array capacity for retrieving section property values.
+
+        Use this count to allocate the array passed to the section property retrieval APIs
+        listed below. The returned count does not indicate how many array elements contain
+        applicable property values for a particular section.
+
+        For example, an I-section retrieved using GetUserProvidedTableSectionProperties
+        has 10 applicable property values, but the receiving array should be allocated
+        using the capacity returned by this function.
 
         Returns
         -------
         int
-            The total count of Section Property values.
+            The required array capacity for section property values.
 
         Examples
         --------
@@ -8795,3 +8981,299 @@ class OSProperty:
         if retVal < 0:
             raise_os_error_if_error_code(retVal)
         return list(lista[0])
+
+    def CreateTubePropertyFromTableComposite(
+        self,
+        country_code: int,
+        section_name: str,
+        spec_type: int,
+        additional_spec_list: list,
+        core_material_name: str,
+        add_spec_1: float,
+        add_spec_2: float,
+        add_spec_3: float,
+    ):
+        """
+        Creates a CFST (Concrete Filled Steel Tube) composite property for a rectangular HSS / Tube section.
+
+        Parameters
+        ----------
+        country_code : int
+            Country database ID.
+        section_name : str
+            Name of the RHS / Tube section. For user-defined composite section, pass the user section label.
+        spec_type : int
+            The specification type number:
+                +-------+----------------------------------+
+                | Index |            Spec Type             |
+                +=======+==================================+
+                |  -1   | Defined CM (user-defined tube)   |
+                +-------+----------------------------------+
+                |   6   | CM (table section)               |
+                +-------+----------------------------------+
+        additional_spec_list : list
+            List of 3 values in following order:
+                +-------+------------------------------------------------------------------------------------------+
+                | Index |                                     Description                                          |
+                +=======+==========================================================================================+
+                |   0   | MR - Modular ratio value                                                                 |
+                +-------+------------------------------------------------------------------------------------------+
+                |   1   | Specification method: 1 = CS (Compressive strength), 2 = EQ (Elastic modulus of concrete)|
+                +-------+------------------------------------------------------------------------------------------+
+                |   2   | IncludeModularRatio: 0 or 1                                                              |
+                +-------+------------------------------------------------------------------------------------------+
+        core_material_name : str
+            Name of the concrete infill (core) material already defined in the model.
+        add_spec_1 : float
+            For spec_type = -1, Thickness (TH).
+        add_spec_2 : float
+            For spec_type = -1, Width (WT).
+        add_spec_3 : float
+            For spec_type = -1, Depth (DT).
+
+        Returns
+        -------
+        int
+            The assigned section property ID if successful.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> property_id = staad_obj.Property.CreateTubePropertyFromTableComposite(10, "TUB25252.6", 6, [9.20635, 1, 0], "CONCRETE", 0.0, 0.0, 0.0)    # CM table section (RHS/HSS Rectangle)
+        >>> property_id = staad_obj.Property.CreateTubePropertyFromTableComposite(10, "UDTube1", -1, [9.20635, 1, 0], "CONCRETE", 0.25, 1.75, 1.85)    # CM user-defined section (TH, WT, DT)
+        """
+        safe_AddSpeclist = make_safe_array_double_input(additional_spec_list)
+        vt_AddSpeclist = make_variant_vt_ref(
+            safe_AddSpeclist, automation.VT_ARRAY | automation.VT_R8
+        )
+        retVal = self._property.CreateTubePropertyFromTableComposite(
+            country_code,
+            section_name,
+            spec_type,
+            vt_AddSpeclist,
+            core_material_name,
+            add_spec_1,
+            add_spec_2,
+            add_spec_3,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        elif retVal == 0:
+            raise OsErrorBase(
+                "Unable to create tube property from table composite.", -1
+            )
+        return retVal
+
+    def CreatePipePropertyFromTableComposite(
+        self,
+        country_code: int,
+        section_name: str,
+        spec_type: int,
+        additional_spec_list: list,
+        core_material_name: str,
+        add_spec_1: float,
+        add_spec_2: float,
+    ):
+        """
+        Creates a CFST (Concrete Filled Steel Pipe) composite property for a round HSS / Pipe (CHS) section.
+
+        Parameters
+        ----------
+        country_code : int
+            Country database ID.
+        section_name : str
+            Name of the CHS / Pipe section. For user-defined composite section, pass the user section label.
+        spec_type : int
+            The specification type number:
+                +-------+----------------------------------+
+                | Index |            Spec Type             |
+                +=======+==================================+
+                |  -1   | Defined CM (user-defined pipe)   |
+                +-------+----------------------------------+
+                |   6   | CM (table section)               |
+                +-------+----------------------------------+
+        additional_spec_list : list
+            List of 3 values in following order:
+                +-------+------------------------------------------------------------------------------------------+
+                | Index |                                     Description                                          |
+                +=======+==========================================================================================+
+                |   0   | MR - Modular ratio value                                                                 |
+                +-------+------------------------------------------------------------------------------------------+
+                |   1   | Specification method: 1 = CS (Compressive strength), 2 = EQ (Elastic modulus of concrete)|
+                +-------+------------------------------------------------------------------------------------------+
+                |   2   | IncludeModularRatio: 0 or 1                                                              |
+                +-------+------------------------------------------------------------------------------------------+
+        core_material_name : str
+            Name of the concrete infill (core) material already defined in the model.
+        add_spec_1 : float
+            For spec_type = -1, Outside diameter (OD).
+        add_spec_2 : float
+            For spec_type = -1, Inside diameter (ID).
+
+        Returns
+        -------
+        int
+            The assigned section property ID if successful.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> property_id = staad_obj.Property.CreatePipePropertyFromTableComposite(10, "PIP213L", 6, [9.20635, 2, 1], "CONCRETE", 0.0, 0.0)    # CM table section (CHS/HSS Round)
+        >>> property_id = staad_obj.Property.CreatePipePropertyFromTableComposite(10, "UDPipe1", -1, [9.20635, 2, 1], "CONCRETE", 1.45, 1.25)    # CM user-defined section (OD, ID)
+        """
+        safe_AddSpeclist = make_safe_array_double_input(additional_spec_list)
+        vt_AddSpeclist = make_variant_vt_ref(
+            safe_AddSpeclist, automation.VT_ARRAY | automation.VT_R8
+        )
+        retVal = self._property.CreatePipePropertyFromTableComposite(
+            country_code,
+            section_name,
+            spec_type,
+            vt_AddSpeclist,
+            core_material_name,
+            add_spec_1,
+            add_spec_2,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        elif retVal == 0:
+            raise OsErrorBase(
+                "Unable to create pipe property from table composite.", -1
+            )
+        return retVal
+
+    def CreateTubePropertyFromStandardTableComposite(
+        self,
+        database_name: str,
+        table_name: str,
+        section_name: str,
+        spec_type: int,
+        additional_spec_list: list,
+        core_material_name: str,
+    ):
+        """
+        Creates a CFST (Concrete Filled Steel Tube) composite property from standard profile database for rectangular HSS / Tube sections.
+
+        Parameters
+        ----------
+        database_name : str
+            Standard database file name. Example: "US (AISC 2023).DB3"
+        table_name : str
+            Standard table name. Example: "HSS Rectangle"
+        section_name : str
+            Standard section name. Example: "HSS24X12X.750"
+        spec_type : int
+            Section type spec. Supported value: 6 = CM.
+        additional_spec_list : list
+            List of 3 values in following order:
+                +-------+------------------------------------------------------------------------------------------+
+                | Index |                                     Description                                          |
+                +=======+==========================================================================================+
+                |   0   | MR - Modular ratio value                                                                 |
+                +-------+------------------------------------------------------------------------------------------+
+                |   1   | Specification method: 1 = CS (Compressive strength), 2 = EQ (Elastic modulus of concrete)|
+                +-------+------------------------------------------------------------------------------------------+
+                |   2   | IncludeModularRatio: 0 or 1                                                              |
+                +-------+------------------------------------------------------------------------------------------+
+        core_material_name : str
+            Name of the concrete infill (core) material already defined in the model.
+
+        Returns
+        -------
+        int
+            The assigned section property ID if successful.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> property_id = staad_obj.Property.CreateTubePropertyFromStandardTableComposite("US (AISC 2023).DB3", "HSS Rectangle", "HSS24X12X.750", 6, [9.20635, 1, 0], "CONCRETE")
+        """
+        safe_AddSpeclist = make_safe_array_double_input(additional_spec_list)
+        vt_AddSpeclist = make_variant_vt_ref(
+            safe_AddSpeclist, automation.VT_ARRAY | automation.VT_R8
+        )
+        retVal = self._property.CreateTubePropertyFromStandardTableComposite(
+            database_name,
+            table_name,
+            section_name,
+            spec_type,
+            vt_AddSpeclist,
+            core_material_name,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        elif retVal == 0:
+            raise OsErrorBase(
+                "Unable to create tube property from standard table composite.", -1
+            )
+        return retVal
+
+    def CreatePipePropertyFromStandardTableComposite(
+        self,
+        database_name: str,
+        table_name: str,
+        section_name: str,
+        spec_type: int,
+        additional_spec_list: list,
+        core_material_name: str,
+    ):
+        """
+        Creates a CFST (Concrete Filled Steel Pipe) composite property from standard profile database for round HSS / Pipe sections.
+
+        Parameters
+        ----------
+        database_name : str
+            Standard database file name. Example: "US (AISC 2023).DB3"
+        table_name : str
+            Standard table name. Example: "HSS ROUND"
+        section_name : str
+            Standard section name. Example: "HSS20X.500"
+        spec_type : int
+            The specification type number. Supported value: 6 = CM.
+        additional_spec_list : list
+            List of 3 values in following order:
+                +-------+------------------------------------------------------------------------------------------+
+                | Index |                                     Description                                          |
+                +=======+==========================================================================================+
+                |   0   | MR - Modular ratio value                                                                 |
+                +-------+------------------------------------------------------------------------------------------+
+                |   1   | Specification method: 1 = CS (Compressive strength), 2 = EQ (Elastic modulus of concrete)|
+                +-------+------------------------------------------------------------------------------------------+
+                |   2   | IncludeModularRatio: 0 or 1                                                              |
+                +-------+------------------------------------------------------------------------------------------+
+        core_material_name : str
+            Name of the concrete infill (core) material already defined in the model.
+
+        Returns
+        -------
+        int
+            The assigned section property ID if successful.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> property_id = staad_obj.Property.CreatePipePropertyFromStandardTableComposite("US (AISC 2023).DB3", "HSS ROUND", "HSS20X.500", 6, [9.20635, 2, 1], "CONCRETE")
+        """
+        safe_AddSpeclist = make_safe_array_double_input(additional_spec_list)
+        vt_AddSpeclist = make_variant_vt_ref(
+            safe_AddSpeclist, automation.VT_ARRAY | automation.VT_R8
+        )
+        retVal = self._property.CreatePipePropertyFromStandardTableComposite(
+            database_name,
+            table_name,
+            section_name,
+            spec_type,
+            vt_AddSpeclist,
+            core_material_name,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        elif retVal == 0:
+            raise OsErrorBase(
+                "Unable to create pipe property from standard table composite.", -1
+            )
+        return retVal

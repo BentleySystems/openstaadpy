@@ -184,6 +184,9 @@ class OSLoad:
             "GetResponseSpectrumDataArraySize",
             "GetResponseSpectrumLoad",
             "UpdateResponseSpectrumLoad",
+            "DeleteSeismicDefinition",
+            "AddSeismicDefFloorLoadOnGroupWeight",
+            "AddSeismicDefReferenceLoad",
         ]
 
         for function_name in self._functions:
@@ -1752,7 +1755,10 @@ class OSLoad:
                 +-------+------------------------------+
                 | 24    | TURKISH                      |
                 +-------+------------------------------+
-
+                | 25    | CANADIAN: NRC-2020           |
+                +-------+------------------------------+
+                | 26    | IBC 2024                     |
+                +-------+------------------------------+
         varAccidental : int
             '1' to consider accidental torsion else '0' ignore
 
@@ -1866,6 +1872,8 @@ class OSLoad:
                 +-------+-----------------------------+
                 | 26    | UBC 1997                    |
                 +-------+-----------------------------+
+                | 27    | IBC 2024 ASCE 7-22          |
+                +-------+-----------------------------+
 
         loadType : int
             1 for uniform loadType and 2 for concentrated loadType
@@ -1909,7 +1917,8 @@ class OSLoad:
         Returns
         -------
         bool
-            True if successful, False otherwise.
+            True if successful.
+            False if unsuccessful.
 
         Examples
         --------
@@ -1921,7 +1930,7 @@ class OSLoad:
         retVal = self._load.AddSeismicDefJointWeight(weight, safe_NodeIdList)
         if retVal < 0:
             raise_os_error_if_error_code(retVal)
-        return retVal
+        return retVal == 0 or bool(retVal)
 
     def AddSeismicDefElementWeight(self, pressure: float, elementList: list):
         """
@@ -1936,9 +1945,9 @@ class OSLoad:
 
         Returns
         -------
-        int
-             True if successful.
-             False if unsucessful
+        bool
+            True if successful.
+            False if unsuccessful.
 
         Examples
         --------
@@ -1946,7 +1955,11 @@ class OSLoad:
         >>> staad_obj = os_analytical.connect()
         >>> staad_obj.Load.AddSeismicDefElementWeight(1.0, [1, 2, 3])
         """
-        return self._load.AddSeismicDefElementWeight(pressure, elementList)
+        safe_ElementIdList = make_safe_array_long_input(elementList)
+        retVal = self._load.AddSeismicDefElementWeight(pressure, safe_ElementIdList)
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        return retVal == 0 or bool(retVal)
 
     def AddSeismicDefFloorWeight(
         self,
@@ -2035,6 +2048,246 @@ class OSLoad:
             xMIN,
             xMAX,
         )
+
+    def AddSeismicDefFloorLoadOnGroupWeight(
+        self,
+        nTypeNo: int,
+        groupName: str,
+        weight: float,
+        bInclined: bool,
+        bOneWay: bool,
+        towardsMemberNo: int,
+    ):
+        """
+        Adds floor-load weight for a floor load group to a seismic definition.
+
+        Parameters
+        ----------
+        nTypeNo : int
+            Seismic code type. Pass 0 for auto-detect.
+                +-------+-----------------------------+
+                | Value | Seismic Code                |
+                +=======+=============================+
+                | 0     | AUTO DETECT                 |
+                +-------+-----------------------------+
+                | 1     | ALGERIAN: RPA               |
+                +-------+-----------------------------+
+                | 2     | CANADIAN: NRC-1995          |
+                +-------+-----------------------------+
+                | 3     | CANADIAN: NRC-2005          |
+                +-------+-----------------------------+
+                | 4     | CANADIAN: NRC-2010          |
+                +-------+-----------------------------+
+                | 5     | CANADIAN: NRC-2020          |
+                +-------+-----------------------------+
+                | 6     | Chinese: GB50011-2001       |
+                +-------+-----------------------------+
+                | 7     | Chinese: GB50011-2010       |
+                +-------+-----------------------------+
+                | 8     | COLOMBIAN: NSR 95           |
+                +-------+-----------------------------+
+                | 9     | COLOMBIAN: NSR 2010         |
+                +-------+-----------------------------+
+                | 10    | IBC 2000                    |
+                +-------+-----------------------------+
+                | 11    | IBC 2003 ASCE 7-02          |
+                +-------+-----------------------------+
+                | 12    | IBC 2006/2009 ASCE 7-05     |
+                +-------+-----------------------------+
+                | 13    | IBC 2012 ASCE 7-10          |
+                +-------+-----------------------------+
+                | 14    | IBC 2015 ASCE 7-10          |
+                +-------+-----------------------------+
+                | 15    | IBC 2018 ASCE 7-16          |
+                +-------+-----------------------------+
+                | 16    | Indian: IS 1893-1984        |
+                +-------+-----------------------------+
+                | 17    | Indian: IS 1893-2002/2005   |
+                +-------+-----------------------------+
+                | 18    | Indian: IS 1893-2016        |
+                +-------+-----------------------------+
+                | 19    | Indian: IS 1893(Part4) 2015 |
+                +-------+-----------------------------+
+                | 20    | JAPANESE (AIJ)              |
+                +-------+-----------------------------+
+                | 21    | MEX: CFE-1993               |
+                +-------+-----------------------------+
+                | 22    | MEX: NTC-1987               |
+                +-------+-----------------------------+
+                | 23    | TURKISH                     |
+                +-------+-----------------------------+
+                | 24    | UBC 1985                    |
+                +-------+-----------------------------+
+                | 25    | UBC 1994                    |
+                +-------+-----------------------------+
+                | 26    | UBC 1997                    |
+                +-------+-----------------------------+
+                | 27    | IBC 2024 ASCE 7-22          |
+                +-------+-----------------------------+
+        groupName : str
+            Floor load group name.
+        weight : float
+            Pressure value, in force per length squared.
+        bInclined : bool
+            True for inclined floor-load panels.
+        bOneWay : bool
+            True for one-way loading; False for floor loading.
+        towardsMemberNo : int
+            Target member number for one-way loading direction. Pass 0 if not used.
+
+        Returns
+        -------
+        bool
+            True if the floor load on the group weight was added successfully.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> staad_obj.Load.AddSeismicDefinition(26, 1)
+        >>> staad_obj.Load.AddSeismicDefFloorLoadOnGroupWeight(
+        ...     0, "_FLOORGROUPXYZ", 3.0, False, False, 0
+        ... )
+        """
+        retVal = self._load.AddSeismicDefFloorLoadOnGroupWeight(
+            nTypeNo,
+            groupName,
+            weight,
+            bInclined,
+            bOneWay,
+            towardsMemberNo,
+        )
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        return retVal == 0
+
+    def AddSeismicDefReferenceLoad(
+        self,
+        nTypeNo: int,
+        direction: int,
+        refLoadCaseList: list[int] | int,
+        factorList: list[float] | float,
+    ):
+        """
+        Adds reference load items to a seismic definition.
+
+        Parameters
+        ----------
+        nTypeNo : int
+            Seismic code type. Pass 0 for auto-detect.
+                +-------+-----------------------------+
+                | Value | Seismic Code                |
+                +=======+=============================+
+                | 0     | AUTO DETECT                 |
+                +-------+-----------------------------+
+                | 1     | ALGERIAN: RPA               |
+                +-------+-----------------------------+
+                | 2     | CANADIAN: NRC-1995          |
+                +-------+-----------------------------+
+                | 3     | CANADIAN: NRC-2005          |
+                +-------+-----------------------------+
+                | 4     | CANADIAN: NRC-2010          |
+                +-------+-----------------------------+
+                | 5     | CANADIAN: NRC-2020          |
+                +-------+-----------------------------+
+                | 6     | Chinese: GB50011-2001       |
+                +-------+-----------------------------+
+                | 7     | Chinese: GB50011-2010       |
+                +-------+-----------------------------+
+                | 8     | COLOMBIAN: NSR 95           |
+                +-------+-----------------------------+
+                | 9     | COLOMBIAN: NSR 2010         |
+                +-------+-----------------------------+
+                | 10    | IBC 2000                    |
+                +-------+-----------------------------+
+                | 11    | IBC 2003 ASCE 7-02          |
+                +-------+-----------------------------+
+                | 12    | IBC 2006/2009 ASCE 7-05     |
+                +-------+-----------------------------+
+                | 13    | IBC 2012 ASCE 7-10          |
+                +-------+-----------------------------+
+                | 14    | IBC 2015 ASCE 7-10          |
+                +-------+-----------------------------+
+                | 15    | IBC 2018 ASCE 7-16          |
+                +-------+-----------------------------+
+                | 16    | Indian: IS 1893-1984        |
+                +-------+-----------------------------+
+                | 17    | Indian: IS 1893-2002/2005   |
+                +-------+-----------------------------+
+                | 18    | Indian: IS 1893-2016        |
+                +-------+-----------------------------+
+                | 19    | Indian: IS 1893(Part4) 2015 |
+                +-------+-----------------------------+
+                | 20    | JAPANESE (AIJ)              |
+                +-------+-----------------------------+
+                | 21    | MEX: CFE-1993               |
+                +-------+-----------------------------+
+                | 22    | MEX: NTC-1987               |
+                +-------+-----------------------------+
+                | 23    | TURKISH                     |
+                +-------+-----------------------------+
+                | 24    | UBC 1985                    |
+                +-------+-----------------------------+
+                | 25    | UBC 1994                    |
+                +-------+-----------------------------+
+                | 26    | UBC 1997                    |
+                +-------+-----------------------------+
+                | 27    | IBC 2024 ASCE 7-22          |
+                +-------+-----------------------------+
+        direction : int
+            Load direction: 4 for global X, 5 for global Y, or 6 for global Z.
+        refLoadCaseList : list of int or int
+            Reference load case number or numbers.
+        factorList : list of float or float
+            Corresponding load magnification factor or factors.
+
+        Returns
+        -------
+        bool
+            True if the reference load was added successfully.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> staad_obj.Load.AddSeismicDefinition(26, 1)
+        >>> staad_obj.Load.AddSeismicDefReferenceLoad(
+        ...     26, 4, [1, 2], [1.0, 0.5]
+        ... )
+        """
+        if direction not in (4, 5, 6):
+            raise ValueError(
+                "direction must be 4 (Global X), 5 (Global Y), or 6 (Global Z)."
+            )
+
+        if isinstance(refLoadCaseList, (list, tuple)):
+            refLoads = list(refLoadCaseList)
+            if isinstance(factorList, (list, tuple)):
+                factors = list(factorList)
+            else:
+                factors = [factorList]
+
+            if len(factors) < len(refLoads):
+                raise ValueError(
+                    "factorList must contain at least one factor per reference load."
+                )
+
+            safeRefLoads = make_safe_array_long_input(refLoads)
+            safeFactors = make_safe_array_double_input(factors[: len(refLoads)])
+            retVal = self._load.AddSeismicDefReferenceLoad(
+                nTypeNo, direction, safeRefLoads, safeFactors
+            )
+        else:
+            retVal = self._load.AddSeismicDefReferenceLoad(
+                nTypeNo,
+                direction,
+                refLoadCaseList,
+                float(factorList),
+            )
+
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        return retVal == 0
 
     def AddSeismicLoad(self, loadDirection: int, factor: float):
         """
@@ -3175,6 +3428,8 @@ class OSLoad:
                 +-------------------------------+-------------------------------------------------------------------------------------------------------------+
                 | IBC 2018                      | SS S1 ZIP I RX RZ SCLASS CTX CTZ PX PZ LAT LONG TL FA FV XX XZ                                              |
                 |                               | Note: For IBC 2006 - 2018 Please provide any one of ZIP OR LAT LONG OR SS S1                                |
+                +-------------------------------+-------------------------------------------------------------------------------------------------------------+
+                | IBC 2024                      | SMS SM1 S1 I RX RZ SCL CTX CTZ PX PZ TL XX XZ CD                                                            |
                 +-------------------------------+-------------------------------------------------------------------------------------------------------------+
                 | INDIAN: IS 1893-1984          | ZONE K I B PX PZ                                                                                            |
                 +-------------------------------+-------------------------------------------------------------------------------------------------------------+
@@ -6574,6 +6829,93 @@ class OSLoad:
         >>> print(result)
         """
         retVal = self._load.DeleteResponseSpectrumLoad(loadCaseNumber, loadId)
+        if retVal < 0:
+            raise_os_error_if_error_code(retVal)
+        return retVal == 0
+
+    def DeleteSeismicDefinition(self, nTypeNo: int):
+        """
+        Deletes the seismic definition for the specified seismic code type.
+
+        Parameters
+        ----------
+        nTypeNo : int
+            Type number of the seismic code definition to delete.
+            Pass 0 to auto-detect the current seismic code.
+
+            +-------+-----------------------------+
+            | Value | Seismic Code                |
+            +=======+=============================+
+            | 0     | AUTO DETECT                 |
+            +-------+-----------------------------+
+            | 1     | ALGERIAN: RPA               |
+            +-------+-----------------------------+
+            | 2     | CANADIAN: NRC-1995          |
+            +-------+-----------------------------+
+            | 3     | CANADIAN: NRC-2005          |
+            +-------+-----------------------------+
+            | 4     | CANADIAN: NRC-2010          |
+            +-------+-----------------------------+
+            | 5     | CANADIAN: NRC-2020          |
+            +-------+-----------------------------+
+            | 6     | Chinese: GB50011-2001       |
+            +-------+-----------------------------+
+            | 7     | Chinese: GB50011-2010       |
+            +-------+-----------------------------+
+            | 8     | COLOMBIAN: NSR 95           |
+            +-------+-----------------------------+
+            | 9     | COLOMBIAN: NSR 2010         |
+            +-------+-----------------------------+
+            | 10    | IBC 2000                    |
+            +-------+-----------------------------+
+            | 11    | IBC 2003 ASCE 7-02          |
+            +-------+-----------------------------+
+            | 12    | IBC 2006/2009 ASCE 7-05     |
+            +-------+-----------------------------+
+            | 13    | IBC 2012 ASCE 7-10          |
+            +-------+-----------------------------+
+            | 14    | IBC 2015 ASCE 7-10          |
+            +-------+-----------------------------+
+            | 15    | IBC 2018 ASCE 7-16          |
+            +-------+-----------------------------+
+            | 16    | Indian: IS 1893-1984        |
+            +-------+-----------------------------+
+            | 17    | Indian: IS 1893-2002/2005   |
+            +-------+-----------------------------+
+            | 18    | Indian: IS 1893-2016        |
+            +-------+-----------------------------+
+            | 19    | Indian: IS 1893(Part4) 2015 |
+            +-------+-----------------------------+
+            | 20    | JAPANESE (AIJ)              |
+            +-------+-----------------------------+
+            | 21    | MEX: CFE-1993               |
+            +-------+-----------------------------+
+            | 22    | MEX: NTC-1987               |
+            +-------+-----------------------------+
+            | 23    | TURKISH                     |
+            +-------+-----------------------------+
+            | 24    | UBC 1985                    |
+            +-------+-----------------------------+
+            | 25    | UBC 1994                    |
+            +-------+-----------------------------+
+            | 26    | UBC 1997                    |
+            +-------+-----------------------------+
+            | 27    | IBC 2024 ASCE 7-22          |
+            +-------+-----------------------------+
+
+        Returns
+        -------
+        bool
+            True if the seismic definition was deleted successfully.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> result = staad_obj.Load.DeleteSeismicDefinition(0)
+        >>> print(result)
+        """
+        retVal = self._load.DeleteSeismicDefinition(nTypeNo)
         if retVal < 0:
             raise_os_error_if_error_code(retVal)
         return retVal == 0

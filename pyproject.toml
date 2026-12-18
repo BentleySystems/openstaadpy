@@ -41,6 +41,9 @@ dependencies = [
 docs = ["sphinx", "sphinx-rtd-theme", "sphinx-book-theme", "sphinx-copybutton", "myst-parser"]
 dev = ["pytest", "black", "flake8", "ruff>=0.11"]
 
+[dependency-groups]
+dev = ["pytest>=7.0.0", "psutil>=7.0.0", "flake8", "ruff>=0.11"]
+
 [project.urls]
 Homepage = "https://github.com/BentleySystems/openstaadpy"
 Repository = "https://github.com/BentleySystems/openstaadpy"
