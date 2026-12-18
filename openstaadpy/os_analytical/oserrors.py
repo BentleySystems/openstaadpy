@@ -355,6 +355,60 @@ class OsMeshNotFound(OsErrorBase):
         super().__init__("Mesh not found.", -5603)
 
 
+class OsPMemberNotFound(OsErrorBase):
+    """
+    Raised when a physical member is not found in the model.
+    """
+
+    def __init__(self):
+        super().__init__("Physical member not found.", -5701)
+
+
+class OsPMemberAlreadyExists(OsErrorBase):
+    """
+    Raised when a physical member already exists in the model.
+    """
+
+    def __init__(self):
+        super().__init__("Physical member already exists.", -5702)
+
+
+class OsIdenticalPMemberAlreadyExists(OsErrorBase):
+    """
+    Raised when an identical physical member already exists in the model.
+    """
+
+    def __init__(self):
+        super().__init__("Identical physical member already exists.", -5703)
+
+
+class OsErrorAddPMember(OsErrorBase):
+    """
+    Raised when an error occurs while adding a physical member.
+    """
+
+    def __init__(self):
+        super().__init__("Error adding physical member.", -5704)
+
+
+class OsNoPMemberSelected(OsErrorBase):
+    """
+    Raised when no physical member is selected in the model.
+    """
+
+    def __init__(self):
+        super().__init__("No physical member selected.", -5705)
+
+
+class OsInvalidPMemberNo(OsErrorBase):
+    """
+    Raised when an invalid physical member number is provided.
+    """
+
+    def __init__(self):
+        super().__init__("Invalid physical member number.", -5706)
+
+
 class OsInvalidPropRef(OsErrorBase):
     """
     Raised when an invalid property reference is provided.
@@ -574,13 +628,13 @@ class OsNoPropDefined(OsErrorBase):
         super().__init__("No property defined.", -6025)
 
 
-class OsInvalidMemberElementRef(OsErrorBase):
+class OsInvalidEnd(OsErrorBase):
     """
-    Raised when an invalid member or element reference is provided.
+    Raised when an invalid member end is specified.
     """
 
     def __init__(self):
-        super().__init__("Invalid member/element reference.", -6026)
+        super().__init__("Invalid end specified.", -6026)
 
 
 class OsNoOffsetInfo(OsErrorBase):
@@ -714,22 +768,22 @@ class OsLoadExists(OsErrorBase):
         super().__init__("Load already exists.", -8029)
 
 
-class OsSeismicCodeNotFound(OsErrorBase):
+class OsInvalidSeismicDef(OsErrorBase):
     """
-    Raised when a seismic code is not found in the model.
-    """
-
-    def __init__(self):
-        super().__init__("Seismic code not found.", -8034)
-
-
-class OsInvalidSeismicDirection(OsErrorBase):
-    """
-    Raised when an invalid seismic direction is provided.
+    Raised when an invalid seismic definition is provided.
     """
 
     def __init__(self):
-        super().__init__("Invalid seismic direction.", -8038)
+        super().__init__("Invalid seismic definition.", -8034)
+
+
+class OsInvalidWindDirection(OsErrorBase):
+    """
+    Raised when an invalid wind direction is provided.
+    """
+
+    def __init__(self):
+        super().__init__("Invalid wind direction.", -8038)
 
 
 class OsInvalidLoadDefId(OsErrorBase):
@@ -833,13 +887,13 @@ class OsIndexOutOfRange(OsErrorBase):
         super().__init__("Index out of range.", -130)
 
 
-class OsInvalidDirectionCode(OsErrorBase):
+class OsArgumentOutOfRange(OsErrorBase):
     """
-    Raised when an invalid direction code is provided.
+    Raised when an argument is out of range.
     """
 
     def __init__(self):
-        super().__init__("Invalid direction code.", -131)
+        super().__init__("Argument out of range.", -131)
 
 
 class OsBoundaryInsufficientNodes(OsErrorBase):
@@ -973,15 +1027,6 @@ class OsMemberUpdated(OsErrorBase):
         super().__init__("Member updated.", 3007)
 
 
-class OsPmemberNotFound(OsErrorBase):
-    """
-    Raised when a physical member is not found in the model.
-    """
-
-    def __init__(self):
-        super().__init__("Physical member not found.", -5701)
-
-
 def raise_os_error_if_error_code(code):
     """
     Given an error code, return and raise the corresponding OS error exception.
@@ -1023,7 +1068,12 @@ def raise_os_error_if_error_code(code):
         -5004: OsErrorAddSolid,
         -5005: OsNoSolidSelected,
         -5603: OsMeshNotFound,
-        -5701: OsPmemberNotFound,
+        -5701: OsPMemberNotFound,
+        -5702: OsPMemberAlreadyExists,
+        -5703: OsIdenticalPMemberAlreadyExists,
+        -5704: OsErrorAddPMember,
+        -5705: OsNoPMemberSelected,
+        -5706: OsInvalidPMemberNo,
         -6001: OsInvalidPropRef,
         -6002: OsLibErrorPropAssign,
         -6003: OsLibErrorCreateProp,
@@ -1046,7 +1096,7 @@ def raise_os_error_if_error_code(code):
         -6022: OsNoPropAttached,
         -6023: OsMaterialNotFound,
         -6025: OsNoPropDefined,
-        -6026: OsInvalidMemberElementRef,
+        -6026: OsInvalidEnd,
         -6027: OsNoOffsetInfo,
         -6029: OsLibErrorCreateControlDependentSpec,
         -6031: OsUptCreateFailed,
@@ -1061,8 +1111,8 @@ def raise_os_error_if_error_code(code):
         -8004: OsCreateLoadFailed,
         -8005: OsLibErrorAssignLoad,
         -8029: OsLoadExists,
-        -8034: OsSeismicCodeNotFound,
-        -8038: OsInvalidSeismicDirection,
+        -8034: OsInvalidSeismicDef,
+        -8038: OsInvalidWindDirection,
         -8039: OsInvalidLoadDefId,
         -8040: OsInvalidLoadCombName,
         -8041: OsInvalidLoadCombCategory,
@@ -1074,7 +1124,7 @@ def raise_os_error_if_error_code(code):
         -8048: OsEnclosedZoneAlreadyExists,
         -8049: OsAddEnclosedZoneLoadFailed,
         -130: OsIndexOutOfRange,
-        -131: OsInvalidDirectionCode,
+        -131: OsArgumentOutOfRange,
         -8101: OsBoundaryInsufficientNodes,
         -8102: OsBoundaryInsufficientBeams,
         -8103: OsBoundaryNonCoplanar,

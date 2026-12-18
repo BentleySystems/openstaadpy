@@ -64,6 +64,7 @@ class OSSupport:
             "CreateCompressionOnlySpring",
             "CreateTensionOnlySpring",
             "SetSupportSpringBehavior",
+            "CreateMultilinearSpringSupport",
         ]
 
         for function_name in self._functions:
@@ -1359,3 +1360,36 @@ class OSSupport:
         if result < 0:
             raise_os_error_if_error_code(result)
         return result == 0
+
+    def CreateMultilinearSpringSupport(self, Displacement: list, Stiffness: list):
+        """
+        Create a multilinear spring support using displacement and stiffness value pairs.
+
+        Parameters
+        ----------
+        Displacement : list of float
+            Displacement values.
+        Stiffness : list of float
+            Spring stiffness values.
+
+        Returns
+        -------
+        int
+            Support reference number ID.
+
+        Examples
+        --------
+        >>> from openstaadpy import os_analytical
+        >>> staad_obj = os_analytical.connect()
+        >>> # Create a multilinear spring support with three displacement-stiffness pairs.
+        >>> support_id = staad_obj.Support.CreateMultilinearSpringSupport([0.0, 0.1, 0.2], [0.0, 100.0, 200.0])
+        >>> print(support_id)
+        """
+        safe_displacement = make_safe_array_double_input(Displacement)
+        safe_stiffness = make_safe_array_double_input(Stiffness)
+        result = self._support.CreateMultilinearSpringSupport(
+            len(Displacement), safe_displacement, safe_stiffness
+        )
+        if result < 0:
+            raise_os_error_if_error_code(result)
+        return result
